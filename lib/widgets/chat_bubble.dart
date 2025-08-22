@@ -4,11 +4,7 @@ class ChatBubble extends StatelessWidget {
   final String message;
   final bool isMe;
 
-  const ChatBubble({
-    Key? key,
-    required this.message,
-    required this.isMe,
-  }) : super(key: key);
+  const ChatBubble({super.key, required this.message, required this.isMe});
 
   @override
   Widget build(BuildContext context) {
@@ -26,12 +22,7 @@ class ChatBubble extends StatelessWidget {
         ),
         padding: const EdgeInsets.all(10),
         margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
-        child: Text(
-          message,
-          style: TextStyle(
-            color: Colors.black87,
-          ),
-        ),
+        child: Text(message, style: TextStyle(color: Colors.black87)),
       ),
     );
   }

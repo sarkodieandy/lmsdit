@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:go_router/go_router.dart';
 
 import 'package:myapp/core/app_router.dart'; // Adjust the import path if necessary
 import 'package:myapp/core/theme.dart'; // Adjust the import path if necessary
 import 'package:myapp/providers/auth_provider.dart'; // Adjust the import path if necessary
 import 'package:myapp/providers/assignment_provider.dart'; // Adjust the import path if necessary
 import 'package:myapp/providers/chat_provider.dart'; // Adjust the import path if necessary
-
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();

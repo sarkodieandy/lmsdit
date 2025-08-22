@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../models/user.dart';
-import 'package:go_router/go_router.dart';
 
 class AuthProvider with ChangeNotifier {
   User? _currentUser;
@@ -13,9 +12,17 @@ class AuthProvider with ChangeNotifier {
 
     // In a real app, you would validate credentials and fetch user data from an API
     if (username == 'student' && password == 'password') {
-      _currentUser = User(id: '1', name: 'Student User', role: UserRole.student);
+      _currentUser = User(
+        id: '1',
+        name: 'Student User',
+        role: UserRole.student,
+      );
     } else if (username == 'lecturer' && password == 'password') {
-      _currentUser = User(id: '2', name: 'Lecturer User', role: UserRole.lecturer);
+      _currentUser = User(
+        id: '2',
+        name: 'Lecturer User',
+        role: UserRole.lecturer,
+      );
     } else {
       throw Exception('Invalid credentials');
     }
@@ -40,7 +47,12 @@ class AuthProvider with ChangeNotifier {
     return _currentUser?.role == UserRole.lecturer;
   }
 
-  Future<void> signUp(String email, String password, String role, {VoidCallback? onSuccess}) async {
+  Future<void> signUp(
+    String email,
+    String password,
+    String role, {
+    VoidCallback? onSuccess,
+  }) async {
     try {
       // TODO: Implement actual sign-up logic here.
       // This would typically involve calling an authentication service
@@ -49,7 +61,11 @@ class AuthProvider with ChangeNotifier {
 
       // TODO: After successful registration, update the current user
       // and set their role.
-      _currentUser = User(id: 'new_user_id', name: 'New User', role: role == 'student' ? UserRole.student : UserRole.lecturer);
+      _currentUser = User(
+        id: 'new_user_id',
+        name: 'New User',
+        role: role == 'student' ? UserRole.student : UserRole.lecturer,
+      );
       notifyListeners();
       // Assuming UserRole is an enum or a class with static members
 

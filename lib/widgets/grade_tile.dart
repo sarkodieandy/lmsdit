@@ -4,17 +4,10 @@ class GradeTile extends StatelessWidget {
   final String subject;
   final String grade;
 
-  const GradeTile({
-    Key? key,
-    required this.subject,
-    required this.grade,
-  }) : super(key: key);
+  const GradeTile({super.key, required this.subject, required this.grade});
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      title: Text(subject),
-      trailing: Text(grade),
-    );
+    return ListTile(title: Text(subject), trailing: Text(grade));
   }
 }
