@@ -4,6 +4,7 @@ import 'package:myapp/screens/auth/login_screen.dart';
 import 'package:myapp/screens/lecturer/dashboard_screen.dart';
 import 'package:myapp/screens/student/dashboard_screen.dart';
 import 'package:myapp/screens/auth/signup_screen.dart';
+import 'package:myapp/models/user.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -48,7 +49,7 @@ final GoRouter appRouter = GoRouter(
     if (!isAuthenticated && !isLoggingIn) return '/';
     if (isAuthenticated && isLoggingIn) {
       return authProvider.currentUser!.role == 'student' ? '/student_dashboard' : '/lecturer_dashboard';
-    }
+    } else if (isAuthenticated && state.matchedLocation == '/signup') return '/'; // Redirect authenticated users from signup
     return null;
   },
 );

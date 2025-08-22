@@ -1,63 +1,58 @@
 import 'package:flutter/material.dart';
-import '../models/user.dart';
-import 'package:go_router/go_router.dart';
+import '../models/user.dart'; // Assuming User class exists in user.dart
 
 class AuthProvider with ChangeNotifier {
   User? _currentUser;
 
   User? get currentUser => _currentUser;
 
-  Future<void> login(String username, String password) async {
-    // Simulate login logic
-    await Future.delayed(Duration(seconds: 1));
+  bool get isAuthenticated => _currentUser != null;
 
-    // In a real app, you would validate credentials and fetch user data from an API
-    if (username == 'student' && password == 'password') {
-      _currentUser = User(id: '1', name: 'Student User', role: UserRole.student);
-    } else if (username == 'lecturer' && password == 'password') {
-      _currentUser = User(id: '2', name: 'Lecturer User', role: UserRole.lecturer);
-    } else {
-      throw Exception('Invalid credentials');
+  Future<void> login(String email, String password, String role) async {
+    try {
+      // TODO: Implement actual login logic (e.g., Firebase Authentication)
+      // Verify email and password with your backend
+
+      // Simulate successful authentication
+      if (password == 'password') { // Replace with your actual authentication check
+        // Use the fromRoleString factory constructor to create User
+        _currentUser = User.fromRoleString(id: 'some_user_id', name: email, roleString: role);
+      } else {
+        throw Exception('Invalid credentials');
+      }
+
+      notifyListeners();
+    } catch (e) {
+      print('Error during login: $e');
+      rethrow;
     }
+  }
 
-    notifyListeners();
+  Future<void> signUp(String email, String password, String role, {VoidCallback? onSuccess}) async {
+    try {
+      // TODO: Implement actual sign-up logic (e.g., Firebase Authentication)
+      // Upon successful sign-up:
+      // 1. Create the user in your authentication system.
+      // 2. Store additional user data, including the role, in your database (e.g., Firestore).
+      // 3. Update the _currentUser with the newly created user object.
+
+      // Simulate successful sign-up and setting user role
+      // Use the fromRoleString factory constructor to create User
+      _currentUser = User.fromRoleString(id: DateTime.now().toString(), name: email, roleString: role);
+
+      notifyListeners();
+      if (onSuccess != null) {
+        onSuccess();
+      }
+    } catch (e) {
+      print('Error during sign-up: $e');
+      rethrow;
+    }
   }
 
   void logout() {
     _currentUser = null;
     notifyListeners();
-  }
-
-  bool isAuthenticated() {
-    return _currentUser != null;
-  }
-
-  bool isStudent() {
-    return _currentUser?.role == UserRole.student;
-  }
-
-  bool isLecturer() {
-    return _currentUser?.role == UserRole.lecturer;
-  }
-
-  Future<void> signUp(String email, String password, String role, {VoidCallback? onSuccess}) async {
-    try {
-      // TODO: Implement actual sign-up logic here.
-      // This would typically involve calling an authentication service
-      // (e.g., Firebase Auth, custom backend API).
-      await Future.delayed(Duration(seconds: 2)); // Simulate network delay
-
-      // TODO: After successful registration, update the current user
-      // and set their role.
-      _currentUser = User(id: 'new_user_id', name: 'New User', role: role == 'student' ? UserRole.student : UserRole.lecturer);
-      notifyListeners();
-      // Assuming UserRole is an enum or a class with static members
-
-      onSuccess?.call();
-    } catch (e) {
-      // TODO: Handle sign-up errors (e.g., email already in use, weak password)
-      print('Sign-up error: $e');
-      rethrow; // Re-throw the error for the UI to handle
-    }
+    // TODO: Implement actual logout logic (e.g., Firebase sign out)
   }
 }
