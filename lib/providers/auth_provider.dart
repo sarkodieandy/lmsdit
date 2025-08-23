@@ -1,79 +1,100 @@
+// lib/providers/auth_provider.dart
 import 'package:flutter/material.dart';
-import '../models/user.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' hide User;
+import '../models/user_model.dart';
+import '../services/auth_service.dart';
 
-class AuthProvider with ChangeNotifier {
-  User? _currentUser;
+class AuthProvider extends ChangeNotifier {
+  User? _user;
+  bool _isLoggedIn = false;
+  bool _isLoading = false;
+  String? _error;
 
-  User? get currentUser => _currentUser;
+  final SharedPreferences prefs;
+  final AuthService _authService = AuthService();
 
-  Future<void> login(String username, String password) async {
-    // Simulate login logic
-    await Future.delayed(Duration(seconds: 1));
+  AuthProvider(this.prefs) {
+    _loadSession();
+  }
 
-    // In a real app, you would validate credentials and fetch user data from an API
-    if (username == 'student' && password == 'password') {
-      _currentUser = User(
-        id: '1',
-        name: 'Student User',
-        role: UserRole.student,
-      );
-    } else if (username == 'lecturer' && password == 'password') {
-      _currentUser = User(
-        id: '2',
-        name: 'Lecturer User',
-        role: UserRole.lecturer,
-      );
-    } else {
-      throw Exception('Invalid credentials');
+  User? get user => _user;
+  String? get userRole => _user?.role;
+  bool get isLoggedIn => _isLoggedIn;
+  bool get isLoading => _isLoading;
+  String? get error => _error;
+
+  Future<void> _loadSession() async {
+    final token = prefs.getString('auth_token');
+    if (token != null && Supabase.instance.client.auth.currentSession != null) {
+      try {
+        final userData = await Supabase.instance.client
+            .from('users')
+            .select()
+            .eq('id', Supabase.instance.client.auth.currentUser!.id)
+            .single();
+        _user = User(
+          id: userData['id'],
+          email: userData['email'],
+          role: userData['role'],
+        );
+        _isLoggedIn = true;
+        notifyListeners();
+      } catch (e) {
+        _error = 'Failed to load session: $e';
+        notifyListeners();
+      }
     }
+  }
 
+  Future<void> login(String email, String password) async {
+    _isLoading = true;
+    _error = null;
     notifyListeners();
-  }
-
-  void logout() {
-    _currentUser = null;
-    notifyListeners();
-  }
-
-  bool isAuthenticated() {
-    return _currentUser != null;
-  }
-
-  bool isStudent() {
-    return _currentUser?.role == UserRole.student;
-  }
-
-  bool isLecturer() {
-    return _currentUser?.role == UserRole.lecturer;
-  }
-
-  Future<void> signUp(
-    String email,
-    String password,
-    String role, {
-    VoidCallback? onSuccess,
-  }) async {
     try {
-      // TODO: Implement actual sign-up logic here.
-      // This would typically involve calling an authentication service
-      // (e.g., Firebase Auth, custom backend API).
-      await Future.delayed(Duration(seconds: 2)); // Simulate network delay
-
-      // TODO: After successful registration, update the current user
-      // and set their role.
-      _currentUser = User(
-        id: 'new_user_id',
-        name: 'New User',
-        role: role == 'student' ? UserRole.student : UserRole.lecturer,
-      );
-      notifyListeners();
-      // Assuming UserRole is an enum or a class with static members
-
-      onSuccess?.call();
+      final response = await _authService.login(email, password);
+      await prefs.setString('auth_token', response['token']);
+      _user = response['user'];
+      _isLoggedIn = true;
     } catch (e) {
-      // TODO: Handle sign-up errors (e.g., email already in use, weak password)
-      print('Sign-up error: $e');
-      rethrow; // Re-throw the error for the UI to handle
+      _error = e.toString();
     }
+    _isLoading = false;
+    notifyListeners();
+  }
+
+  Future<void> signup(Map<String, dynamic> userData) async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+    try {
+      await _authService.signup(userData);
+      await login(userData['email'], userData['password']);
+    } catch (e) {
+      _error = e.toString();
+    }
+    _isLoading = false;
+    notifyListeners();
+  }
+
+  Future<void> resetPassword(String email) async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+    try {
+      await _authService.resetPassword(email);
+    } catch (e) {
+      _error = e.toString();
+    }
+    _isLoading = false;
+    notifyListeners();
+  }
+
+  void logout() async {
+    await Supabase.instance.client.auth.signOut();
+    prefs.remove('auth_token');
+    _user = null;
+    _isLoggedIn = false;
+    notifyListeners();
   }
 }
