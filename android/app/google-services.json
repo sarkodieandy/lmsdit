@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "856414082628",
+    "project_id": "dit-training-center",
+    "storage_bucket": "dit-training-center.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:856414082628:android:1ab43e94f8584c5ecb4e11",
+        "android_client_info": {
+          "package_name": "com.example.myapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDMPWp6uR0pqF7CtVCHHnnZmc7ZB2eCBvM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

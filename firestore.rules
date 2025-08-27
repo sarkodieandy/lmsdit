@@ -1,0 +1,169 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    function isLecturer() {
+      return isAuthenticated() && 
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'lecturer';
+    }
+    
+    function isAdmin() {
+      return isAuthenticated() && 
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+    
+    function isStudent() {
+      return isAuthenticated() && 
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'student';
+    }
+    
+    function isEnrolledInCourse(courseId) {
+      return isAuthenticated() && 
+        exists(/databases/$(database)/documents/enrollments/$(request.auth.uid + '_' + courseId));
+    }
+    
+    function isCourseInstructor(courseId) {
+      return isAuthenticated() && 
+        get(/databases/$(database)/documents/courses/$(courseId)).data.instructorId == request.auth.uid;
+    }
+    
+    // Users collection
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin() || isLecturer();
+      allow create: if isAuthenticated() && request.auth.uid == userId;
+      allow update: if isOwner(userId) || isAdmin();
+      allow delete: if isAdmin();
+    }
+    
+    // Courses collection
+    match /courses/{courseId} {
+      allow read: if isAuthenticated();
+      allow create: if isLecturer() || isAdmin();
+      allow update: if isCourseInstructor(courseId) || isAdmin();
+      allow delete: if isCourseInstructor(courseId) || isAdmin();
+    }
+    
+    // Enrollments collection
+    match /enrollments/{enrollmentId} {
+      allow read: if isAuthenticated() && 
+        (enrollmentId.matches(request.auth.uid + '_.*') || 
+         isAdmin() || 
+         isLecturer());
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated() && 
+        (enrollmentId.matches(request.auth.uid + '_.*') || 
+         isAdmin() || 
+         isLecturer());
+      allow delete: if isAdmin();
+    }
+    
+    // Assignments collection
+    match /assignments/{assignmentId} {
+      allow read: if isAuthenticated();
+      allow create: if isLecturer() || isAdmin();
+      allow update: if isLecturer() || isAdmin();
+      allow delete: if isLecturer() || isAdmin();
+    }
+    
+    // Submissions collection
+    match /submissions/{submissionId} {
+      allow read: if isAuthenticated() && 
+        (resource.data.studentId == request.auth.uid || 
+         isCourseInstructor(resource.data.courseId) || 
+         isAdmin());
+      allow create: if isAuthenticated() && 
+        request.resource.data.studentId == request.auth.uid;
+      allow update: if isAuthenticated() && 
+        (resource.data.studentId == request.auth.uid || 
+         isCourseInstructor(resource.data.courseId) || 
+         isAdmin());
+      allow delete: if isAdmin();
+    }
+    
+    // Grades collection
+    match /grades/{gradeId} {
+      allow read: if isAuthenticated() && 
+        (resource.data.studentId == request.auth.uid || 
+         isCourseInstructor(resource.data.courseId) || 
+         isAdmin());
+      allow create, update: if isLecturer() || isAdmin();
+      allow delete: if isAdmin();
+    }
+    
+    // Course Materials collection
+    match /courseMaterials/{materialId} {
+      allow read: if isAuthenticated();
+      allow create: if isLecturer() || isAdmin();
+      allow update: if isLecturer() || isAdmin();
+      allow delete: if isLecturer() || isAdmin();
+    }
+    
+    // Lectures collection
+    match /lectures/{lectureId} {
+      allow read: if isAuthenticated();
+      allow create: if isLecturer() || isAdmin();
+      allow update: if isLecturer() || isAdmin();
+      allow delete: if isLecturer() || isAdmin();
+    }
+    
+    // Notifications collection
+    match /notifications/{notificationId} {
+      allow read: if isAuthenticated() && 
+        resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated() && 
+        resource.data.userId == request.auth.uid;
+      allow delete: if isAuthenticated() && 
+        resource.data.userId == request.auth.uid;
+    }
+    
+    // Chat Conversations collection
+    match /conversations/{conversationId} {
+      allow read: if isAuthenticated() && 
+        (resource.data.participant1Id == request.auth.uid || 
+         resource.data.participant2Id == request.auth.uid);
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated() && 
+        (resource.data.participant1Id == request.auth.uid || 
+         resource.data.participant2Id == request.auth.uid);
+      allow delete: if isAdmin();
+      
+      // Messages subcollection
+      match /messages/{messageId} {
+        allow read: if isAuthenticated() && 
+          (get(/databases/$(database)/documents/conversations/$(conversationId)).data.participant1Id == request.auth.uid || 
+           get(/databases/$(database)/documents/conversations/$(conversationId)).data.participant2Id == request.auth.uid);
+        allow create: if isAuthenticated() && 
+          (get(/databases/$(database)/documents/conversations/$(conversationId)).data.participant1Id == request.auth.uid || 
+           get(/databases/$(database)/documents/conversations/$(conversationId)).data.participant2Id == request.auth.uid);
+        allow update: if isAuthenticated() && 
+          resource.data.senderId == request.auth.uid;
+        allow delete: if isAdmin();
+      }
+    }
+    
+    // Announcements collection
+    match /announcements/{announcementId} {
+      allow read: if isAuthenticated();
+      allow create: if isLecturer() || isAdmin();
+      allow update: if isLecturer() || isAdmin();
+      allow delete: if isLecturer() || isAdmin();
+    }
+    
+    // Academic Stats collection
+    match /academicStats/{userId} {
+      allow read: if isOwner(userId) || isAdmin() || isLecturer();
+      allow create, update: if isAuthenticated();
+      allow delete: if isAdmin();
+    }
+  }
+}
