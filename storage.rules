@@ -1,95 +1,123 @@
-rules_version = '2';
-service firebase.storage {
-  match /b/{bucket}/o {
-    
-    // Helper functions
-    function isAuthenticated() {
-      return request.auth != null;
-    }
-    
-    function isOwner(userId) {
-      return isAuthenticated() && request.auth.uid == userId;
-    }
-    
-    function isLecturer() {
-      return isAuthenticated() && 
-        firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'lecturer';
-    }
-    
-    function isAdmin() {
-      return isAuthenticated() && 
-        firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'admin';
-    }
-    
-    function isValidFileType() {
-      return request.resource.contentType.matches('image/.*') ||
-             request.resource.contentType.matches('application/pdf') ||
-             request.resource.contentType.matches('application/msword') ||
-             request.resource.contentType.matches('application/vnd.openxmlformats-officedocument.wordprocessingml.document') ||
-             request.resource.contentType.matches('application/vnd.ms-excel') ||
-             request.resource.contentType.matches('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') ||
-             request.resource.contentType.matches('text/.*') ||
-             request.resource.contentType.matches('video/.*') ||
-             request.resource.contentType.matches('audio/.*');
-    }
-    
-    function isValidFileSize() {
-      return request.resource.size < 50 * 1024 * 1024; // 50MB max
-    }
-    
-    // Profile images
-    match /profile_images/{userId}/{fileName} {
-      allow read: if isAuthenticated();
-      allow write: if isOwner(userId) && isValidFileType() && isValidFileSize();
-      allow delete: if isOwner(userId) || isAdmin();
-    }
-    
-    // Course materials
-    match /course_materials/{courseId}/{fileName} {
-      allow read: if isAuthenticated();
-      allow write: if isLecturer() || isAdmin();
-      allow delete: if isLecturer() || isAdmin();
-    }
-    
-    // Assignment submissions
-    match /assignment_submissions/{assignmentId}/{studentId}/{fileName} {
-      allow read: if isAuthenticated() && 
-        (request.auth.uid == studentId || 
-         isLecturer() || 
-         isAdmin());
-      allow write: if isAuthenticated() && 
-        request.auth.uid == studentId && 
-        isValidFileType() && 
-        isValidFileSize();
-      allow delete: if isAuthenticated() && 
-        (request.auth.uid == studentId || 
-         isLecturer() || 
-         isAdmin());
-    }
-    
-    // Chat attachments
-    match /chat_attachments/{conversationId}/{fileName} {
-      allow read: if isAuthenticated();
-      allow write: if isAuthenticated() && isValidFileType() && isValidFileSize();
-      allow delete: if isAuthenticated();
-    }
-    
-    // Announcement attachments
-    match /announcement_attachments/{announcementId}/{fileName} {
-      allow read: if isAuthenticated();
-      allow write: if isLecturer() || isAdmin();
-      allow delete: if isLecturer() || isAdmin();
-    }
-    
-    // Temporary files
-    match /temp/{userId}/{fileName} {
-      allow read, write: if isOwner(userId);
-      allow delete: if isOwner(userId);
-    }
-    
-    // Default rule - deny all
-    match /{allPaths=**} {
-      allow read, write: if false;
-    }
-  }
-}
+-- Supabase Storage Rules
+-- This file defines access control for file storage buckets
+
+-- Profile Pictures Bucket
+CREATE POLICY "Users can upload their own profile picture" ON storage.objects
+FOR INSERT WITH CHECK (
+  bucket_id = 'profile-pictures' AND
+  auth.uid()::text = (storage.foldername(name))[1]
+);
+
+CREATE POLICY "Users can view profile pictures" ON storage.objects
+FOR SELECT USING (bucket_id = 'profile-pictures');
+
+CREATE POLICY "Users can update their own profile picture" ON storage.objects
+FOR UPDATE USING (
+  bucket_id = 'profile-pictures' AND
+  auth.uid()::text = (storage.foldername(name))[1]
+);
+
+CREATE POLICY "Users can delete their own profile picture" ON storage.objects
+FOR DELETE USING (
+  bucket_id = 'profile-pictures' AND
+  auth.uid()::text = (storage.foldername(name))[1]
+);
+
+-- Assignment Files Bucket
+CREATE POLICY "Lecturers can upload assignment files" ON storage.objects
+FOR INSERT WITH CHECK (
+  bucket_id = 'assignment-files' AND
+  EXISTS (
+    SELECT 1 FROM public.users
+    WHERE id = auth.uid() AND role IN ('lecturer', 'admin')
+  )
+);
+
+CREATE POLICY "Students can view assignment files" ON storage.objects
+FOR SELECT USING (bucket_id = 'assignment-files');
+
+CREATE POLICY "Lecturers can update assignment files" ON storage.objects
+FOR UPDATE USING (
+  bucket_id = 'assignment-files' AND
+  EXISTS (
+    SELECT 1 FROM public.users
+    WHERE id = auth.uid() AND role IN ('lecturer', 'admin')
+  )
+);
+
+CREATE POLICY "Lecturers can delete assignment files" ON storage.objects
+FOR DELETE USING (
+  bucket_id = 'assignment-files' AND
+  EXISTS (
+    SELECT 1 FROM public.users
+    WHERE id = auth.uid() AND role IN ('lecturer', 'admin')
+  )
+);
+
+-- Course Materials Bucket
+CREATE POLICY "Lecturers can upload course materials" ON storage.objects
+FOR INSERT WITH CHECK (
+  bucket_id = 'course-materials' AND
+  EXISTS (
+    SELECT 1 FROM public.users
+    WHERE id = auth.uid() AND role IN ('lecturer', 'admin')
+  )
+);
+
+CREATE POLICY "Anyone can view course materials" ON storage.objects
+FOR SELECT USING (bucket_id = 'course-materials');
+
+CREATE POLICY "Lecturers can update course materials" ON storage.objects
+FOR UPDATE USING (
+  bucket_id = 'course-materials' AND
+  EXISTS (
+    SELECT 1 FROM public.users
+    WHERE id = auth.uid() AND role IN ('lecturer', 'admin')
+  )
+);
+
+CREATE POLICY "Lecturers can delete course materials" ON storage.objects
+FOR DELETE USING (
+  bucket_id = 'course-materials' AND
+  EXISTS (
+    SELECT 1 FROM public.users
+    WHERE id = auth.uid() AND role IN ('lecturer', 'admin')
+  )
+);
+
+-- Submission Files Bucket
+CREATE POLICY "Students can upload submission files" ON storage.objects
+FOR INSERT WITH CHECK (
+  bucket_id = 'submission-files' AND
+  auth.uid()::text = (storage.foldername(name))[1]
+);
+
+CREATE POLICY "Students can view their own submission files" ON storage.objects
+FOR SELECT USING (
+  bucket_id = 'submission-files' AND
+  auth.uid()::text = (storage.foldername(name))[1]
+);
+
+CREATE POLICY "Lecturers can view submission files in their courses" ON storage.objects
+FOR SELECT USING (
+  bucket_id = 'submission-files' AND
+  EXISTS (
+    SELECT 1 FROM public.submissions s
+    JOIN public.assignments a ON s.assignment_id = a.id
+    JOIN public.courses c ON a.course_id = c.id
+    WHERE c.lecturer_id = auth.uid() AND
+    s.student_id::text = (storage.foldername(name))[1]
+  )
+);
+
+CREATE POLICY "Students can update their own submission files" ON storage.objects
+FOR UPDATE USING (
+  bucket_id = 'submission-files' AND
+  auth.uid()::text = (storage.foldername(name))[1]
+);
+
+CREATE POLICY "Students can delete their own submission files" ON storage.objects
+FOR DELETE USING (
+  bucket_id = 'submission-files' AND
+  auth.uid()::text = (storage.foldername(name))[1]
+);

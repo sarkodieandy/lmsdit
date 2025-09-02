@@ -29,7 +29,43 @@ class _SplashScreenState extends State<SplashScreen>
     _controller.forward();
 
     // Wait for auth provider to be ready, then navigate
-    Timer(const Duration(seconds: 3), _routeNext);
+    _waitForAuthAndNavigate();
+  }
+
+  void _waitForAuthAndNavigate() {
+    int attempts = 0;
+    const maxAttempts = 60; // 6 seconds max wait time for auto-login
+
+    // Check auth state every 100ms until it's ready
+    Timer.periodic(const Duration(milliseconds: 100), (timer) {
+      attempts++;
+
+      if (mounted) {
+        final auth = context.read<AuthProvider>();
+
+        // If auth is no longer loading, we can proceed
+        if (!auth.isLoading) {
+          timer.cancel();
+          print(
+              '🚀 [SplashScreen] Auth provider ready, proceeding to navigation...');
+          _routeNext();
+        } else if (attempts >= maxAttempts) {
+          // Timeout reached, proceed anyway
+          timer.cancel();
+          print(
+              '⚠️ [SplashScreen] Timeout reached, proceeding to navigation...');
+          _routeNext();
+        } else {
+          // Show progress to user
+          if (attempts % 10 == 0) { // Update every second
+            print(
+                '⏳ [SplashScreen] Still waiting for auth provider... attempt $attempts/$maxAttempts');
+          }
+        }
+      } else {
+        timer.cancel();
+      }
+    });
   }
 
   void _routeNext() {
@@ -37,19 +73,30 @@ class _SplashScreenState extends State<SplashScreen>
       final auth = context.read<AuthProvider>();
       print('🚀 [SplashScreen] Routing to next screen...');
       print(
-        '🚀 [SplashScreen] Auth state: isLoggedIn=${auth.isLoggedIn}, role=${auth.userRole}',
+        '🚀 [SplashScreen] Auth state: isLoggedIn=${auth.isLoggedIn}, role=${auth.userRole}, error=${auth.error}',
       );
 
-      if (auth.isLoggedIn) {
+      // Check if there was an error during auto-login
+      if (auth.error != null && auth.error!.isNotEmpty) {
+        print('⚠️ [SplashScreen] Auth error detected: ${auth.error}');
+        // If there's an error, go to login but show the error
+        context.go('/login');
+        return;
+      }
+
+      if (auth.isLoggedIn && auth.userRole != null) {
         if (auth.userRole == 'lecturer') {
-          print('🚀 [SplashScreen] Navigating to lecturer dashboard');
+          print('🚀 [SplashScreen] Auto-login successful! Navigating to lecturer dashboard');
           context.go('/lecturer-dashboard');
-        } else {
-          print('🚀 [SplashScreen] Navigating to student dashboard');
+        } else if (auth.userRole == 'student') {
+          print('🚀 [SplashScreen] Auto-login successful! Navigating to student dashboard');
           context.go('/student-dashboard');
+        } else {
+          print('⚠️ [SplashScreen] Unknown user role: ${auth.userRole}, going to login');
+          context.go('/login');
         }
       } else {
-        print('🚀 [SplashScreen] Navigating to login');
+        print('🚀 [SplashScreen] No valid session, navigating to login');
         context.go('/login');
       }
     } catch (e) {
@@ -129,12 +176,93 @@ class _SplashScreenState extends State<SplashScreen>
               ),
               const SizedBox(height: 16),
               // Add loading text
-              Text(
-                'Loading...',
-                style: TextStyle(
-                  color: Colors.white.withOpacity(0.6),
-                  fontSize: 14,
-                ),
+              Consumer<AuthProvider>(
+                builder: (context, auth, child) {
+                  String loadingText = 'Loading...';
+                  Color loadingColor = Colors.white.withOpacity(0.6);
+                  
+                  if (auth.isLoading) {
+                    if (auth.error != null && auth.error!.isNotEmpty) {
+                      loadingText = 'Connection Error';
+                      loadingColor = Colors.red.withOpacity(0.8);
+                    } else {
+                      loadingText = 'Restoring Session...';
+                      loadingColor = Colors.orange.withOpacity(0.8);
+                    }
+                  } else if (auth.isLoggedIn) {
+                    loadingText = 'Welcome back, ${auth.user?.name ?? 'User'}!';
+                    loadingColor = Colors.green.withOpacity(0.8);
+                  }
+                  
+                  return Text(
+                    loadingText,
+                    style: TextStyle(
+                      color: loadingColor,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  );
+                },
+              ),
+              // Display error message if there's one
+              Consumer<AuthProvider>(
+                builder: (context, auth, child) {
+                  if (auth.error != null && auth.error!.isNotEmpty) {
+                    return Container(
+                      margin: const EdgeInsets.only(top: 16),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.red.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.red.withOpacity(0.3)),
+                      ),
+                      child: Column(
+                        children: [
+                          Icon(
+                            Icons.wifi_off,
+                            color: Colors.red.withOpacity(0.8),
+                            size: 24,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Connection Error',
+                            style: TextStyle(
+                              color: Colors.red.withOpacity(0.8),
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            auth.error!,
+                            style: TextStyle(
+                              color: Colors.red.withOpacity(0.7),
+                              fontSize: 12,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 8),
+                          ElevatedButton.icon(
+                            onPressed: () {
+                              // Retry connection
+                              auth.retrySessionRestoration();
+                            },
+                            icon: const Icon(Icons.refresh, size: 16),
+                            label: const Text('Retry'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.red.withOpacity(0.8),
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 16, vertical: 8),
+                              minimumSize: const Size(80, 32),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }
+                  return const SizedBox.shrink();
+                },
               ),
             ],
           ),

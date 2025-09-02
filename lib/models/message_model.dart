@@ -1,33 +1,41 @@
 // lib/models/message_model.dart
 class Message {
   final String id;
+  final String conversationId;
   final String senderId;
-  final String receiverId;
   final String content;
-  final String? attachmentUrl; // nullable for optional attachments
-  final DateTime timestamp; // message sent time
-  final bool isRead; // ✅ added for read status
+  final String messageType;
+  final String? fileUrl;
+  final String? fileName;
+  final DateTime sentAt;
+  final bool isRead;
 
   Message({
     required this.id,
+    required this.conversationId,
     required this.senderId,
-    required this.receiverId,
     required this.content,
-    this.attachmentUrl,
-    required this.timestamp,
-    this.isRead = false, // ✅ default false
+    required this.messageType,
+    this.fileUrl,
+    this.fileName,
+    required this.sentAt,
+    this.isRead = false,
   });
 
   /// Create a Message from JSON
   factory Message.fromJson(Map<String, dynamic> json) {
     return Message(
-      id: json['id'] as String,
-      senderId: json['sender_id'] as String,
-      receiverId: json['receiver_id'] as String,
-      content: json['content'] as String,
-      attachmentUrl: json['attachment_url'] as String?, // optional
-      timestamp: DateTime.parse(json['timestamp'] as String),
-      isRead: json['is_read'] as bool? ?? false, // ✅ parse from DB
+      id: json['id'] ?? '',
+      conversationId: json['conversation_id'] ?? '',
+      senderId: json['sender_id'] ?? '',
+      content: json['content'] ?? '',
+      messageType: json['message_type'] ?? 'text',
+      fileUrl: json['file_url'],
+      fileName: json['file_name'],
+      sentAt: json['sent_at'] != null 
+          ? DateTime.parse(json['sent_at'].toString())
+          : DateTime.now(),
+      isRead: json['is_read'] ?? false,
     );
   }
 
@@ -35,32 +43,38 @@ class Message {
   Map<String, dynamic> toJson() {
     return {
       'id': id,
+      'conversation_id': conversationId,
       'sender_id': senderId,
-      'receiver_id': receiverId,
       'content': content,
-      'attachment_url': attachmentUrl,
-      'timestamp': timestamp.toIso8601String(),
-      'is_read': isRead, // ✅ include in JSON
+      'message_type': messageType,
+      'file_url': fileUrl,
+      'file_name': fileName,
+      'sent_at': sentAt.toIso8601String(),
+      'is_read': isRead,
     };
   }
 
-  /// ✅ Add copyWith for updates
+  /// Add copyWith for updates
   Message copyWith({
     String? id,
+    String? conversationId,
     String? senderId,
-    String? receiverId,
     String? content,
-    String? attachmentUrl,
-    DateTime? timestamp,
+    String? messageType,
+    String? fileUrl,
+    String? fileName,
+    DateTime? sentAt,
     bool? isRead,
   }) {
     return Message(
       id: id ?? this.id,
+      conversationId: conversationId ?? this.conversationId,
       senderId: senderId ?? this.senderId,
-      receiverId: receiverId ?? this.receiverId,
       content: content ?? this.content,
-      attachmentUrl: attachmentUrl ?? this.attachmentUrl,
-      timestamp: timestamp ?? this.timestamp,
+      messageType: messageType ?? this.messageType,
+      fileUrl: fileUrl ?? this.fileUrl,
+      fileName: fileName ?? this.fileName,
+      sentAt: sentAt ?? this.sentAt,
       isRead: isRead ?? this.isRead,
     );
   }

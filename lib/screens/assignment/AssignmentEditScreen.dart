@@ -1,6 +1,5 @@
 // lib/screens/assignment_edit_screen.dart
 import 'package:flutter/material.dart';
-import 'package:myapp/models/assignment_model.dart';
 import 'package:myapp/providers/assignment_provider.dart';
 import 'package:myapp/widgets/custom_button.dart';
 import 'package:provider/provider.dart';

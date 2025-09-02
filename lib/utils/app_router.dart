@@ -12,6 +12,8 @@ import '../screens/dashboard/lecturer_dashboard.dart';
 import '../screens/assignment/assignment_list_screen.dart';
 import '../screens/assignment/lecturer_assignment_screen.dart';
 import '../screens/assignment/create_assignment_screen.dart';
+import '../screens/assignment/assignment_detail_screen.dart';
+import '../models/assignment_model.dart';
 import '../screens/chat/chat_screen.dart';
 import '../screens/grade/gradebook_screen.dart';
 import '../screens/profile/profile_screen.dart';
@@ -20,6 +22,10 @@ import '../screens/lectures/lectures_screen.dart';
 import '../screens/course_details/course_details_screen.dart';
 import '../screens/course/create_course_screen.dart';
 import '../screens/chat/chat_conversations_screen.dart';
+import '../screens/supabase_test_screen.dart';
+import '../screens/course_materials/course_materials_screen.dart';
+import '../screens/assignment/AssignmentEditScreen.dart';
+import '../screens/assignment/assignment_submissions_screen.dart';
 
 class AppRouter {
   static final router = GoRouter(
@@ -61,6 +67,18 @@ class AppRouter {
         builder: (context, state) => const AssignmentListScreen(),
       ),
       GoRoute(
+        path: '/assignment-detail',
+        builder: (context, state) {
+          final assignment = state.extra as Assignment;
+          return AssignmentDetailScreen(assignment: assignment);
+        },
+        redirect: (context, state) {
+          final auth = context.read<AuthProvider>();
+          if (!auth.isLoggedIn) return '/login';
+          return null;
+        },
+      ),
+      GoRoute(
         path: '/lecturer-assignments',
         builder: (context, state) => const LecturerAssignmentScreen(),
         redirect: (context, state) {
@@ -72,6 +90,11 @@ class AppRouter {
       GoRoute(
         path: '/create-assignment',
         builder: (context, state) => const CreateAssignmentScreen(),
+        redirect: (context, state) {
+          final auth = context.read<AuthProvider>();
+          if (auth.userRole != 'lecturer') return '/login';
+          return null;
+        },
       ),
       GoRoute(
         path: '/create-course',
@@ -137,6 +160,47 @@ class AppRouter {
           return null;
         },
       ),
+      GoRoute(
+        path: '/course/:id/materials',
+        builder: (context, state) =>
+            CourseMaterialsScreen(courseId: state.pathParameters['id']!),
+        redirect: (context, state) {
+          final auth = context.read<AuthProvider>();
+          if (!auth.isLoggedIn) return '/login';
+          return null;
+        },
+      ),
+      GoRoute(
+        path: '/edit-assignment/:id',
+        builder: (context, state) {
+          final assignmentId = state.pathParameters['id']!;
+          return AssignmentEditScreen(
+            assignmentId: assignmentId,
+            courseId: '', // Will be fetched from assignment data
+          );
+        },
+        redirect: (context, state) {
+          final auth = context.read<AuthProvider>();
+          if (auth.userRole != 'lecturer') return '/login';
+          return null;
+        },
+      ),
+      GoRoute(
+        path: '/submissions/:id',
+        builder: (context, state) {
+          final assignmentId = state.pathParameters['id']!;
+          return AssignmentSubmissionsScreen(assignmentId: assignmentId);
+        },
+        redirect: (context, state) {
+          final auth = context.read<AuthProvider>();
+          if (auth.userRole != 'lecturer') return '/login';
+          return null;
+        },
+      ),
+      GoRoute(
+        path: '/supabase-test',
+        builder: (context, state) => const SupabaseTestScreen(),
+      ),
     ],
 
     /// 🔐 Global redirect (auth guard)
@@ -144,11 +208,11 @@ class AppRouter {
       final auth = context.read<AuthProvider>();
 
       // If not logged in, prevent access to all except splash, login/signup/reset
-      final isAuthRoute =
-          state.uri.path == '/splash' ||
+      final isAuthRoute = state.uri.path == '/splash' ||
           state.uri.path == '/login' ||
           state.uri.path == '/signup' ||
-          state.uri.path == '/reset-password';
+          state.uri.path == '/reset-password' ||
+          state.uri.path == '/supabase-test';
 
       if (!auth.isLoggedIn && !isAuthRoute) {
         return '/login';

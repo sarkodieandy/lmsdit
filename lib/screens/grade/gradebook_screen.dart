@@ -1,6 +1,7 @@
 // lib/screens/grade/gradebook_screen.dart
 import 'package:flutter/material.dart';
-import 'package:myapp/providers/auth_provider.dart';
+import 'package:go_router/go_router.dart';
+import '../../providers/auth_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart'; // For generating IDs
 import '../../providers/grade_provider.dart';
@@ -8,7 +9,6 @@ import '../../providers/assignment_provider.dart';
 import '../../animations/fade_transition.dart';
 import '../../widgets/custom_button.dart';
 import '../../models/grade_model.dart';
-import '../../services/auth_service.dart';
 
 class GradebookScreen extends StatefulWidget {
   const GradebookScreen({super.key});
@@ -26,7 +26,7 @@ class _GradebookScreenState extends State<GradebookScreen> {
   @override
   void initState() {
     super.initState();
-    final studentId = AuthService.userId ?? '';
+    final studentId = context.read<AuthProvider>().userId ?? '';
     context.read<GradeProvider>().fetchGrades(studentId);
   }
 
@@ -82,7 +82,28 @@ class _GradebookScreenState extends State<GradebookScreen> {
     final isLecturer = context.read<AuthProvider>().userRole == 'lecturer';
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Gradebook')),
+      backgroundColor: const Color(0xFF0E1621),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF0E1621),
+        elevation: 0,
+        title: const Text(
+          'Gradebook',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        ),
+        centerTitle: true,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          onPressed: () {
+            // Navigate back to the appropriate dashboard based on user role
+            final userRole = context.read<AuthProvider>().userRole;
+            if (userRole == 'lecturer') {
+              context.go('/lecturer-dashboard');
+            } else {
+              context.go('/student-dashboard');
+            }
+          },
+        ),
+      ),
       body: FadeTransitionAnimation(
         child: gradesProvider.isLoading
             ? const Center(
@@ -101,7 +122,7 @@ class _GradebookScreenState extends State<GradebookScreen> {
                         ),
                         ElevatedButton(
                           onPressed: () => gradesProvider.fetchGrades(
-                            AuthService.userId ?? '',
+                            context.read<AuthProvider>().userId ?? '',
                           ),
                           child: const Text('Retry'),
                         ),
@@ -186,7 +207,7 @@ class _GradebookScreenState extends State<GradebookScreen> {
                               ],
                             ),
                           ),
-                        Container(
+                        SizedBox(
                           height: 300,
                           child: gradesProvider.grades.isEmpty
                               ? const Center(

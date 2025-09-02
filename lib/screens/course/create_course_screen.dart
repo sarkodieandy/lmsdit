@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import '../../providers/course_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../models/course_model.dart';
+import 'package:uuid/uuid.dart';
+import '../../services/course_service.dart'; // Added import for CourseService
 
 class CreateCourseScreen extends StatefulWidget {
   const CreateCourseScreen({super.key});
@@ -53,7 +55,7 @@ class _CreateCourseScreenState extends State<CreateCourseScreen> {
       }
 
       final course = Course(
-        id: DateTime.now().millisecondsSinceEpoch.toString(),
+        id: const Uuid().v4(),
         title: _nameController.text.trim(),
         code: _codeController.text.trim(),
         description: _descriptionController.text.trim(),
@@ -71,9 +73,81 @@ class _CreateCourseScreenState extends State<CreateCourseScreen> {
         updatedAt: DateTime.now(),
       );
 
-      context.read<CourseProvider>().createCourse(course);
-      context.go('/lecturer-dashboard');
+      // Create course and show loading
+      context.read<CourseProvider>().createCourse(course).then((_) {
+        // Show success message
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Course created successfully!'),
+            backgroundColor: Colors.green,
+          ),
+        );
+        // Navigate back to dashboard
+        context.go('/lecturer-dashboard');
+      }).catchError((error) {
+        // Show error message
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to create course: $error'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      });
     }
+  }
+
+  void _testDatabaseConnection() async {
+    try {
+      final courseService = CourseService();
+      await courseService.testConnection();
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('✅ Database connection successful!'),
+          backgroundColor: Colors.green,
+        ),
+      );
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('❌ Database error: $e'),
+          backgroundColor: Colors.red,
+          duration: const Duration(seconds: 10),
+          action: SnackBarAction(
+            label: 'View Setup',
+            onPressed: () {
+              // Defer dialog until after build is complete
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                _showDatabaseSetupDialog();
+              });
+            },
+          ),
+        ),
+      );
+    }
+  }
+
+  void _showDatabaseSetupDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Database Setup Required'),
+        content: const Text(
+          'Your database is not properly set up. Please follow these steps:\n\n'
+          '1. Go to your Supabase dashboard\n'
+          '2. Navigate to SQL Editor\n'
+          '3. Run the database_setup.sql script\n'
+          '4. Or manually create the required tables\n\n'
+          'See SUPABASE_DATABASE_SETUP.md for detailed instructions.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -90,7 +164,7 @@ class _CreateCourseScreenState extends State<CreateCourseScreen> {
         centerTitle: true,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.white),
-          onPressed: () => context.pop(),
+          onPressed: () => context.go('/lecturer-dashboard'),
         ),
       ),
       body: SingleChildScrollView(
@@ -253,6 +327,22 @@ class _CreateCourseScreenState extends State<CreateCourseScreen> {
                   child: const Text(
                     "Create Course",
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              // Database test button
+              SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: ElevatedButton.icon(
+                  onPressed: _testDatabaseConnection,
+                  icon: const Icon(Icons.storage, color: Colors.blue),
+                  label: const Text('Test Database Connection'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.blue.withOpacity(0.1),
+                    foregroundColor: Colors.blue,
+                    side: BorderSide(color: Colors.blue.withOpacity(0.3)),
                   ),
                 ),
               ),

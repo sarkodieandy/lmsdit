@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 import '../services/assignment_service.dart';
 import '../models/assignment_model.dart';
-import '../services/auth_service.dart';
+import 'package:uuid/uuid.dart';
 
 class AssignmentProvider extends ChangeNotifier {
   List<Assignment> _assignments = [];
@@ -20,6 +20,13 @@ class AssignmentProvider extends ChangeNotifier {
 
   /// Fetch assignments for students
   Future<void> fetchAssignments(String userId) async {
+    if (userId.isEmpty) {
+      _error = 'Invalid user ID provided';
+      _isLoading = false;
+      notifyListeners();
+      return;
+    }
+
     _isLoading = true;
     _error = null;
     _lastUserId = userId;
@@ -28,7 +35,8 @@ class AssignmentProvider extends ChangeNotifier {
     try {
       _assignments = await _service.getStudentAssignments(userId);
     } catch (e) {
-      _error = e.toString();
+      _error = 'Failed to fetch assignments: ${e.toString()}';
+      print('❌ [AssignmentProvider] Fetch assignments error: $e');
     }
 
     _isLoading = false;
@@ -37,15 +45,23 @@ class AssignmentProvider extends ChangeNotifier {
 
   /// Fetch assignments for lecturers
   Future<void> fetchLecturerAssignments(String lecturerId) async {
+    if (lecturerId.isEmpty) {
+      _error = 'Invalid lecturer ID provided';
+      _isLoading = false;
+      notifyListeners();
+      return;
+    }
+
     _isLoading = true;
     _error = null;
     _lastUserId = lecturerId;
     notifyListeners();
 
     try {
-      _assignments = await _service.getInstructorAssignments(lecturerId);
+      _assignments = await _service.getLecturerAssignments(lecturerId);
     } catch (e) {
-      _error = e.toString();
+      _error = 'Failed to fetch assignments: ${e.toString()}';
+      print('❌ [AssignmentProvider] Fetch lecturer assignments error: $e');
     }
 
     _isLoading = false;
@@ -73,13 +89,14 @@ class AssignmentProvider extends ChangeNotifier {
     int maxScore,
     List<String> fileRequirements,
   ) async {
+    print('🚀 [AssignmentProvider] Creating assignment: $title');
     _isLoading = true;
     _error = null;
     notifyListeners();
 
     try {
       final assignment = Assignment(
-        id: '', // Will be set by the service
+        id: const Uuid().v4(), // Generate a new UUID
         courseId: courseId,
         title: title,
         description: description,
@@ -89,25 +106,50 @@ class AssignmentProvider extends ChangeNotifier {
         fileRequirements: fileRequirements,
         allowedFileTypes: ['pdf', 'doc', 'docx', 'txt', 'zip', 'rar'],
         maxFileSize: 10485760, // 10MB
-        isPublished: false,
+        isPublished: true, // Set to true so it appears in the list
         isArchived: false,
         hasSubmissions: false,
         createdAt: DateTime.now(),
         updatedAt: DateTime.now(),
       );
 
-      await _service.createAssignment(assignment);
+      print(
+          '📝 [AssignmentProvider] Assignment object created, calling service...');
+      print('📝 [AssignmentProvider] Assignment data: ${assignment.toJson()}');
 
-      // Refresh the list
+      final newAssignmentId = await _service.createAssignment(assignment);
+      print('✅ [AssignmentProvider] Service returned ID: $newAssignmentId');
+
+      // Create the assignment with the returned ID
+      final createdAssignment = assignment.copyWith(id: newAssignmentId);
+
+      // Add to local list immediately
+      _assignments.add(createdAssignment);
+      print(
+          '📋 [AssignmentProvider] Added to local list. Total assignments: ${_assignments.length}');
+
+      // Sort by creation date (newest first)
+      _assignments.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
+      // Also refresh from database to ensure consistency
       if (_lastUserId != null) {
+        print(
+            '🔄 [AssignmentProvider] Refreshing from database for user: $_lastUserId');
         await fetchLecturerAssignments(_lastUserId!);
+        print(
+            '✅ [AssignmentProvider] Database refresh complete. Total assignments: ${_assignments.length}');
       }
+
+      _error = null;
     } catch (e) {
       _error = e.toString();
+      print('❌ [AssignmentProvider] Create assignment error: $e');
     }
 
     _isLoading = false;
     notifyListeners();
+    print(
+        '🔔 [AssignmentProvider] Notified listeners. Final assignment count: ${_assignments.length}');
   }
 
   /// Edit an existing assignment
@@ -194,13 +236,15 @@ class AssignmentProvider extends ChangeNotifier {
       _error = null;
       notifyListeners();
 
-      final assignmentService = AssignmentService();
-      await assignmentService.uploadSubmission(assignmentId, filePath);
+      await _service.uploadSubmission(assignmentId, filePath);
 
       // Refresh assignments to show updated submission status
-      await fetchAssignments(AuthService.userId!);
+      if (_lastUserId != null) {
+        await fetchAssignments(_lastUserId!);
+      }
     } catch (e) {
       _error = e.toString();
+    } finally {
       _isLoading = false;
       notifyListeners();
     }

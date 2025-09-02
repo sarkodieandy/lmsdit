@@ -8,16 +8,19 @@ import 'package:myapp/providers/FileProvider.dart';
 import 'package:myapp/providers/grade_provider.dart';
 import 'package:myapp/providers/NotificationProvider.dart';
 import 'package:myapp/providers/course_provider.dart';
+import 'package:myapp/providers/enrollment_provider.dart';
 import 'package:myapp/theme/app_theme.dart';
 import 'package:myapp/utils/app_router.dart';
+import 'package:myapp/config/supabase_config.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // Initialize Supabase with secure configuration
   await Supabase.initialize(
-    url: 'https://lxtfjrcjohspjmtncwvu.supabase.co',
-    anonKey:
-        'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx4dGZqcmNqb2hzcGptdG5jd3Z1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTU1NzA0MDIsImV4cCI6MjA3MTE0NjQwMn0.CV8NHLUY_6OVmpXwht_kusW9y527FWaFC-V6FjVMHSU',
+    url: SupabaseConfig.supabaseUrl,
+    anonKey: SupabaseConfig.supabaseAnonKey,
+    debug: SupabaseConfig.isDebugMode,
   );
 
   runApp(MyApp());
@@ -25,7 +28,6 @@ void main() async {
 
 class MyApp extends StatelessWidget {
   MyApp({super.key});
-
   final _router = AppRouter.router;
 
   @override
@@ -39,6 +41,7 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => GradeProvider()),
         ChangeNotifierProvider(create: (_) => NotificationProvider()),
         ChangeNotifierProvider(create: (_) => CourseProvider()),
+        ChangeNotifierProvider(create: (_) => EnrollmentProvider()),
       ],
       child: MaterialApp.router(
         title: 'DIT Training Center',

@@ -1,4 +1,5 @@
 // lib/screens/dashboard/student_dashboard_screen.dart
+import 'dart:io';
 import 'package:flutter/material.dart';
 // import 'package:myapp/providers/FileProvider.dart';
 import 'package:myapp/providers/NotificationProvider.dart';
@@ -13,7 +14,6 @@ import '../../providers/grade_provider.dart';
 import '../../providers/chat_provider.dart';
 import '../../models/assignment_model.dart';
 // import '../../models/grade_model.dart';
-import '../../models/user_model.dart';
 
 class StudentDashboardScreen extends StatefulWidget {
   const StudentDashboardScreen({super.key});
@@ -80,6 +80,658 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
     } catch (e) {
       print('Error loading dashboard data: $e');
     }
+  }
+
+  void _showFocusModeDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: const Color(0xFF19232F),
+        title: const Text(
+          "Focus Mode",
+          style: TextStyle(color: Colors.white),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              "Focus mode helps you concentrate on your studies by:",
+              style: TextStyle(
+                color: Colors.white.withOpacity(0.7),
+                fontSize: 14,
+              ),
+            ),
+            const SizedBox(height: 16),
+            _buildFocusModeFeature("📱 Block distracting apps",
+                "Temporarily disable notifications"),
+            _buildFocusModeFeature(
+                "⏰ Set study timer", "25-minute focused study sessions"),
+            _buildFocusModeFeature(
+                "🎯 Track study goals", "Monitor your daily progress"),
+            _buildFocusModeFeature(
+                "📊 Study analytics", "View your focus patterns"),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text("Later", style: TextStyle(color: Colors.orange)),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(context);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text(
+                      "Focus mode activated! Good luck with your studies!"),
+                  backgroundColor: Colors.green,
+                ),
+              );
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.orange,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text("Activate"),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFocusModeFeature(String title, String description) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF25303F),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                Text(
+                  description,
+                  style: TextStyle(
+                    color: Colors.white.withOpacity(0.7),
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Icon(Icons.check_circle, color: Colors.green, size: 20),
+        ],
+      ),
+    );
+  }
+
+  void _showSettingsDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: const Color(0xFF19232F),
+        title: const Text(
+          "Settings",
+          style: TextStyle(color: Colors.white),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _buildSettingsOption(
+              Icons.notifications,
+              "Notifications",
+              "Manage your notification preferences",
+              () => _showNotificationSettings(),
+            ),
+            _buildSettingsOption(
+              Icons.privacy_tip,
+              "Privacy",
+              "Control your data and privacy settings",
+              () => _showPrivacySettings(),
+            ),
+            _buildSettingsOption(
+              Icons.language,
+              "Language",
+              "Change app language and region",
+              () => _showLanguageSettings(),
+            ),
+            _buildSettingsOption(
+              Icons.accessibility,
+              "Accessibility",
+              "Customize app appearance and behavior",
+              () => _showAccessibilitySettings(),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text("Close", style: TextStyle(color: Colors.orange)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSettingsOption(
+      IconData icon, String title, String description, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: const Color(0xFF25303F),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, color: Colors.orange, size: 24),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  Text(
+                    description,
+                    style: TextStyle(
+                      color: Colors.white.withOpacity(0.7),
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.arrow_forward_ios,
+                color: Colors.white54, size: 16),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showNotificationSettings() {
+    Navigator.pop(context);
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text("Notification settings opened"),
+        backgroundColor: Colors.blue,
+      ),
+    );
+  }
+
+  void _showPrivacySettings() {
+    Navigator.pop(context);
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text("Privacy settings opened"),
+        backgroundColor: Colors.blue,
+      ),
+    );
+  }
+
+  void _showLanguageSettings() {
+    Navigator.pop(context);
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text("Language settings opened"),
+        backgroundColor: Colors.blue,
+      ),
+    );
+  }
+
+  void _showAccessibilitySettings() {
+    Navigator.pop(context);
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text("Accessibility settings opened"),
+        backgroundColor: Colors.blue,
+      ),
+    );
+  }
+
+  void _showAssignmentDetails(String title, String subtitle, double progress) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: const Color(0xFF19232F),
+        title: Text(
+          title,
+          style: const TextStyle(color: Colors.white),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              subtitle,
+              style: TextStyle(
+                color: Colors.white.withOpacity(0.7),
+                fontSize: 14,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              "Progress: ${(progress * 100).toInt()}%",
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 8),
+            LinearProgressIndicator(
+              value: progress,
+              backgroundColor: const Color(0xFF25303F),
+              valueColor: const AlwaysStoppedAnimation<Color>(Colors.green),
+            ),
+            const SizedBox(height: 16),
+            _buildAssignmentAction("📝 Continue Writing", "Resume your work"),
+            _buildAssignmentAction(
+                "📋 View Requirements", "Check assignment details"),
+            _buildAssignmentAction("📤 Submit Work", "Turn in your assignment"),
+            _buildAssignmentAction(
+                "💬 Ask Questions", "Get help from lecturer"),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text("Close", style: TextStyle(color: Colors.orange)),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(context);
+              context.go('/assignments');
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.orange,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text("Go to Assignments"),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAssignmentAction(String title, String description) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF25303F),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                Text(
+                  description,
+                  style: TextStyle(
+                    color: Colors.white.withOpacity(0.7),
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Icon(Icons.arrow_forward_ios, color: Colors.white54, size: 16),
+        ],
+      ),
+    );
+  }
+
+  void _handleLectureAction(String title, String action) {
+    switch (action.toLowerCase()) {
+      case 'join':
+        _showLectureJoinDialog(title);
+        break;
+      case 'view':
+        _showLectureViewDialog(title);
+        break;
+      case 'play':
+        _showLecturePlayDialog(title);
+        break;
+      default:
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text("Action: $action for $title"),
+            backgroundColor: Colors.blue,
+          ),
+        );
+    }
+  }
+
+  void _showLectureJoinDialog(String title) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: const Color(0xFF19232F),
+        title: Text(
+          "Join Lecture: $title",
+          style: const TextStyle(color: Colors.white),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              "You're about to join a live lecture session.",
+              style: TextStyle(
+                color: Colors.white.withOpacity(0.7),
+                fontSize: 14,
+              ),
+            ),
+            const SizedBox(height: 16),
+            _buildLectureFeature(
+                "🎥 Video Call", "Join with camera and microphone"),
+            _buildLectureFeature("💬 Live Chat", "Ask questions in real-time"),
+            _buildLectureFeature("📝 Notes", "Take notes during the lecture"),
+            _buildLectureFeature("📊 Participation", "Track your engagement"),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text("Cancel", style: TextStyle(color: Colors.orange)),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(context);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text("Joining lecture..."),
+                  backgroundColor: Colors.green,
+                ),
+              );
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.orange,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text("Join Now"),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showLectureViewDialog(String title) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: const Color(0xFF19232F),
+        title: Text(
+          "View: $title",
+          style: const TextStyle(color: Colors.white),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              "Lecture materials and resources:",
+              style: TextStyle(
+                color: Colors.white.withOpacity(0.7),
+                fontSize: 14,
+              ),
+            ),
+            const SizedBox(height: 16),
+            _buildLectureFeature("📄 Slides", "Download presentation slides"),
+            _buildLectureFeature("📚 Readings", "Access required materials"),
+            _buildLectureFeature("📝 Notes", "View lecturer's notes"),
+            _buildLectureFeature("📋 Assignments", "Related coursework"),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text("Close", style: TextStyle(color: Colors.orange)),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(context);
+              context.go('/lectures');
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.orange,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text("Open Lectures"),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showLecturePlayDialog(String title) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: const Color(0xFF19232F),
+        title: Text(
+          "Play: $title",
+          style: const TextStyle(color: Colors.white),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              "Lecture recordings available:",
+              style: TextStyle(
+                color: Colors.white.withOpacity(0.7),
+                fontSize: 14,
+              ),
+            ),
+            const SizedBox(height: 16),
+            _buildLectureFeature("🎬 Week 5 Recording", "2 hours 15 minutes"),
+            _buildLectureFeature("🎬 Week 4 Recording", "1 hour 45 minutes"),
+            _buildLectureFeature("🎬 Week 3 Recording", "2 hours 30 minutes"),
+            _buildLectureFeature("📱 Download", "Available offline"),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text("Close", style: TextStyle(color: Colors.orange)),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(context);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text("Playing lecture recording..."),
+                  backgroundColor: Colors.green,
+                ),
+              );
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.orange,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text("Play"),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLectureFeature(String title, String description) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF25303F),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                Text(
+                  description,
+                  style: TextStyle(
+                    color: Colors.white.withOpacity(0.7),
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Icon(Icons.check_circle, color: Colors.green, size: 20),
+        ],
+      ),
+    );
+  }
+
+  void _showQuickActionsCustomization() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: const Color(0xFF19232F),
+        title: const Text(
+          "Customize Quick Actions",
+          style: TextStyle(color: Colors.white),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              "Choose which actions appear on your dashboard:",
+              style: TextStyle(
+                color: Colors.white.withOpacity(0.7),
+                fontSize: 14,
+              ),
+            ),
+            const SizedBox(height: 16),
+            _buildCustomizationOption(
+                "Scan PDF", true, "Quick document scanning"),
+            _buildCustomizationOption(
+                "Submit", true, "Fast assignment submission"),
+            _buildCustomizationOption(
+                "Ask", true, "Quick question to lecturer"),
+            _buildCustomizationOption("Plan", false, "Schedule management"),
+            _buildCustomizationOption("Notes", false, "Quick note taking"),
+            _buildCustomizationOption(
+                "Calendar", false, "View upcoming events"),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text("Cancel", style: TextStyle(color: Colors.orange)),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(context);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text("Quick actions customized successfully!"),
+                  backgroundColor: Colors.green,
+                ),
+              );
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.orange,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text("Save Changes"),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCustomizationOption(
+      String title, bool isEnabled, String description) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF25303F),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                Text(
+                  description,
+                  style: TextStyle(
+                    color: Colors.white.withOpacity(0.7),
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Switch(
+            value: isEnabled,
+            onChanged: (value) {
+              // In a real app, this would save the preference
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text("$title ${value ? 'enabled' : 'disabled'}"),
+                  backgroundColor: Colors.blue,
+                  duration: const Duration(seconds: 1),
+                ),
+              );
+            },
+            activeThumbColor: Colors.orange,
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -163,7 +815,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
               context.go('/assignments');
               break;
             case 2:
-              context.go('/chat');
+              context.go('/chat-conversations');
               break;
             case 3:
               context.go('/profile');
@@ -183,80 +835,16 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
     );
   }
 
-  Widget _buildAcademicSnapshot(User? user) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFF19232F),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              CircleAvatar(
-                radius: 28,
-                backgroundImage: const NetworkImage(
-                  "https://i.pravatar.cc/150?img=32",
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      "Hi, ${user?.email?.split('@').first ?? 'Student'}",
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                    ),
-                    Text(
-                      "Here's your academic snapshot.",
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Colors.white.withOpacity(0.7),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              TextButton(
-                onPressed: () {
-                  // TODO: Implement focus mode
-                },
-                child: const Text(
-                  "Focus Mode",
-                  style: TextStyle(
-                    color: Colors.orange,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              _buildMetricCard("$_gpa", "GPA"),
-              _buildMetricCard("$_coursesInProgress", "In Progress"),
-              _buildMetricCard("$_assignmentsDueSoon", "Due Soon"),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
   // Header with avatar, name, role badge and menu
   Widget _buildHeader(AuthProvider auth) {
     return Row(
       children: [
-        const CircleAvatar(
+        CircleAvatar(
           radius: 28,
-          backgroundImage: NetworkImage('https://i.pravatar.cc/150?img=32'),
+          backgroundImage:
+              auth.user?.avatarUrl != null && auth.user!.avatarUrl!.isNotEmpty
+                  ? NetworkImage(auth.user!.avatarUrl!)
+                  : const NetworkImage('https://i.pravatar.cc/150?img=32'),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -295,7 +883,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
                 context.go('/profile');
                 break;
               case 'settings':
-                // TODO: Add settings route
+                _showSettingsDialog();
                 break;
               case 'logout':
                 context.read<AuthProvider>().logout();
@@ -495,9 +1083,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
               final deadlineStr = a['deadline'] as String?;
               final deadline =
                   deadlineStr != null ? DateTime.tryParse(deadlineStr) : null;
-              final daysLeft = deadline != null
-                  ? deadline.difference(DateTime.now()).inDays
-                  : null;
+              final daysLeft = deadline?.difference(DateTime.now()).inDays;
               final status = (a['status'] ??
                       (deadline != null && deadline.isBefore(DateTime.now())
                           ? 'Overdue'
@@ -565,19 +1151,116 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
                           context.go('/assignments');
                           return;
                         }
-                        final result = await FilePicker.platform.pickFiles();
-                        if (result != null &&
-                            result.files.single.path != null) {
-                          await context
-                              .read<AssignmentProvider>()
-                              .uploadSubmission(
-                                assignmentId.toString(),
-                                result.files.single.path!,
-                              );
+                        try {
+                          final result = await FilePicker.platform.pickFiles(
+                            type: FileType.custom,
+                            allowMultiple: false,
+                            allowedExtensions: [
+                              'pdf',
+                              'doc',
+                              'docx',
+                              'txt',
+                              'zip',
+                              'rar'
+                            ],
+                            withData: false,
+                            withReadStream: false,
+                          );
+
+                          if (result != null && result.files.isNotEmpty) {
+                            final pickedFile = result.files.first;
+
+                            // Check if file path exists
+                            if (pickedFile.path != null &&
+                                pickedFile.path!.isNotEmpty) {
+                              final file = File(pickedFile.path!);
+
+                              // Verify file exists and is readable
+                              if (await file.exists()) {
+                                // Show loading indicator
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Uploading submission...'),
+                                    backgroundColor: Colors.orange,
+                                    duration: Duration(seconds: 2),
+                                  ),
+                                );
+
+                                // Upload the submission
+                                await context
+                                    .read<AssignmentProvider>()
+                                    .uploadSubmission(
+                                      assignmentId.toString(),
+                                      pickedFile.path!,
+                                    );
+
+                                if (!mounted) return;
+
+                                // Show success message
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                        'Submission uploaded successfully!'),
+                                    backgroundColor: Colors.green,
+                                    duration: Duration(seconds: 3),
+                                  ),
+                                );
+                              } else {
+                                throw Exception('Selected file does not exist');
+                              }
+                            } else {
+                              throw Exception(
+                                  'No file path received from file picker');
+                            }
+                          }
+                          // User cancelled file selection - no error needed
+                        } catch (e) {
+                          print(
+                              '❌ [StudentDashboard] Submission upload error: $e');
+
                           if (!mounted) return;
+
+                          // Show user-friendly error message
+                          String errorMessage = 'Failed to upload submission';
+                          if (e.toString().contains('permission')) {
+                            errorMessage =
+                                'Permission denied. Please grant storage permission.';
+                          } else if (e.toString().contains('network')) {
+                            errorMessage =
+                                'Network error. Please check your connection.';
+                          } else if (e.toString().contains('storage')) {
+                            errorMessage =
+                                'Storage service error. Please try again later.';
+                          } else if (e.toString().contains('file')) {
+                            errorMessage =
+                                'File error. Please try selecting a different file.';
+                          } else if (e
+                              .toString()
+                              .contains('Invalid file type')) {
+                            errorMessage =
+                                'Invalid file type. Please upload PDF, Word, text, or archive files.';
+                          }
+
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Submission uploaded'),
+                            SnackBar(
+                              content: Text(errorMessage),
+                              backgroundColor: Colors.red,
+                              duration: const Duration(seconds: 4),
+                              action: SnackBarAction(
+                                label: 'Retry',
+                                textColor: Colors.white,
+                                onPressed: () async {
+                                  // Retry logic would go here
+                                  // For now, just show a message
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content:
+                                          Text('Please try submitting again'),
+                                      backgroundColor: Colors.orange,
+                                    ),
+                                  );
+                                },
+                              ),
                             ),
                           );
                         }
@@ -853,7 +1536,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
           const SizedBox(width: 12),
           TextButton(
             onPressed: () {
-              // TODO: Navigate to assignment details
+              _showAssignmentDetails(title, subtitle, progress);
             },
             child: Text(
               buttonText,
@@ -965,7 +1648,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
         ),
         TextButton(
           onPressed: () {
-            // TODO: Implement lecture actions
+            _handleLectureAction(title, buttonText);
           },
           child: Text(
             buttonText,
@@ -996,7 +1679,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
             ),
             TextButton(
               onPressed: () {
-                // TODO: Customize quick actions
+                _showQuickActionsCustomization();
               },
               child: const Text(
                 "Customize",

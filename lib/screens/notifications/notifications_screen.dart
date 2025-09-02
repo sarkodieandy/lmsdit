@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../../providers/NotificationProvider.dart';
+import '../../providers/auth_provider.dart';
 
 class NotificationsScreen extends StatelessWidget {
   const NotificationsScreen({super.key});
@@ -22,7 +23,17 @@ class NotificationsScreen extends StatelessWidget {
         centerTitle: true,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.white),
-          onPressed: () => context.pop(),
+          onPressed: () {
+            // Navigate back to the appropriate dashboard based on user role
+            // We need to get the auth provider to determine the role
+            final auth = context.read<AuthProvider>();
+            final userRole = auth.userRole;
+            if (userRole == 'lecturer') {
+              context.go('/lecturer-dashboard');
+            } else {
+              context.go('/student-dashboard');
+            }
+          },
         ),
         actions: [
           IconButton(

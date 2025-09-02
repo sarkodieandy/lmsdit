@@ -10,8 +10,8 @@ class GradeService {
           .from('submissions')
           .select('''
             *,
-            assignments!inner(title, max_score),
-            courses!inner(title)
+            assignments(title, max_score, course_id),
+            assignments(courses(title))
           ''')
           .eq('student_id', studentId)
           .not('grade', 'is', null)
@@ -30,10 +30,10 @@ class GradeService {
           .from('submissions')
           .select('''
             *,
-            assignments!inner(title, max_score),
-            courses!inner(title, lecturer_id)
+            assignments(title, max_score, course_id),
+            assignments(courses(title, lecturer_id))
           ''')
-          .eq('courses.lecturer_id', lecturerId)
+          .eq('assignments.courses.lecturer_id', lecturerId)
           .order('submitted_at', ascending: false);
 
       return response.map((json) => Grade.fromJson(json)).toList();

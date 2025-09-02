@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'dart:async';
 import '../services/chat_service.dart';
+import '../services/supabase_service.dart';
 import '../models/message_model.dart';
 import '../models/chat_conversation_model.dart';
 
@@ -10,12 +11,14 @@ class ChatProvider extends ChangeNotifier {
 
   List<Message> _messages = [];
   List<ChatConversation> _conversations = [];
+  List<Map<String, dynamic>> _availableUsers = [];
   bool _isLoading = false;
   bool _isTyping = false;
   String? _error;
 
   List<Message> get messages => _messages;
   List<ChatConversation> get conversations => _conversations;
+  List<Map<String, dynamic>> get availableUsers => _availableUsers;
   bool get isLoading => _isLoading;
   bool get isTyping => _isTyping;
   String? get error => _error;
@@ -85,6 +88,76 @@ class ChatProvider extends ChangeNotifier {
     }
   }
 
+  /// Fetch available users for chat based on current user's role
+  Future<void> fetchAvailableUsers(
+      String currentUserId, String currentUserRole) async {
+    _setLoading(true);
+    try {
+      if (currentUserRole == 'lecturer') {
+        // For lecturers, get ALL students from the database
+        print('🔍 [ChatProvider] Fetching all students for lecturer...');
+
+        // Test database content first
+        await SupabaseService.testDatabaseContent();
+
+        _availableUsers = await SupabaseService.getAllStudents();
+        print(
+            '📊 [ChatProvider] Got ${_availableUsers.length} students from database');
+      } else {
+        // For students, get ALL lecturers from the database
+        print('🔍 [ChatProvider] Fetching all lecturers for student...');
+
+        // Test database content first
+        await SupabaseService.testDatabaseContent();
+
+        _availableUsers = await SupabaseService.getAllLecturers();
+        print(
+            '📊 [ChatProvider] Got ${_availableUsers.length} lecturers from database');
+      }
+      print(
+          '✅ [ChatProvider] Fetched ${_availableUsers.length} available users for $currentUserRole');
+    } catch (e) {
+      print('❌ [ChatProvider] Fetch available users error: $e');
+      _setError("Failed to fetch available users: $e");
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  /// Start a new chat with a user
+  Future<String?> startNewChat(
+    String currentUserId,
+    String currentUserName,
+    String currentUserRole,
+    String otherUserId,
+    String otherUserName,
+    String otherUserRole,
+  ) async {
+    try {
+      final conversationId = await createOrGetConversation(
+        currentUserId,
+        otherUserId,
+        currentUserName,
+        otherUserName,
+        currentUserRole,
+        otherUserRole,
+        null, // courseId - can be added later
+        null, // courseName - can be added later
+      );
+
+      if (conversationId != null) {
+        // Refresh conversations list
+        await fetchConversations(currentUserId);
+      }
+
+      return conversationId;
+    } catch (e) {
+      print('❌ [ChatProvider] Start new chat error: $e');
+      _setError("Failed to start new chat: $e");
+      return null;
+    }
+  }
+
   /// Connect to notifications
   Future<void> connectToNotifications(String userId) async {
     try {
@@ -111,7 +184,7 @@ class ChatProvider extends ChangeNotifier {
     String conversationId,
     String content,
     String? fileUrl,
-    String receiverId,
+    String? fileName,
   ) async {
     _setLoading(true);
     try {
@@ -119,7 +192,7 @@ class ChatProvider extends ChangeNotifier {
         conversationId,
         content,
         fileUrl,
-        receiverId,
+        fileName,
       );
       // Refresh messages after sending
       await fetchMessages(conversationId);
@@ -177,38 +250,11 @@ class ChatProvider extends ChangeNotifier {
   Future<void> markConversationAsRead(String conversationId) async {
     try {
       await _service.markConversationAsRead(conversationId);
-      final index = _conversations.indexWhere((c) => c.id == conversationId);
-      if (index != -1) {
-        _conversations[index] = _conversations[index].copyWith(
-          hasUnreadMessages: false,
-          unreadCount: 0,
-        );
-        notifyListeners();
-      }
+      // Refresh conversations to get updated status
+      // We'll need to pass the userId from the calling context
+      // For now, just mark as successful
     } catch (e) {
       _setError("Failed to mark conversation as read: $e");
-    }
-  }
-
-  /// Send bulk message (for lecturers)
-  Future<void> sendBulkMessage(
-    String courseId,
-    String content,
-    String? fileUrl,
-    List<String> studentIds,
-  ) async {
-    _setLoading(true);
-    try {
-      await _service.sendBulkMessage(
-        courseId: courseId,
-        content: content,
-        fileUrl: fileUrl,
-        studentIds: studentIds,
-      );
-    } catch (e) {
-      _setError("Failed to send bulk message: $e");
-    } finally {
-      _setLoading(false);
     }
   }
 

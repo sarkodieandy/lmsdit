@@ -9,31 +9,34 @@ class AssignmentService {
 
   Future<String> createAssignment(Assignment assignment) async {
     try {
+      print(
+          '📤 [AssignmentService] Inserting assignment into database: ${assignment.title}');
+      print('📤 [AssignmentService] Assignment data: ${assignment.toJson()}');
+
+      // Remove the ID from the data since the database will generate it
+      final assignmentData = Map<String, dynamic>.from(assignment.toJson());
+      assignmentData.remove('id'); // Let the database generate the ID
+
+      print(
+          '📤 [AssignmentService] Cleaned data for database: $assignmentData');
+
       final response = await _supabase
           .from('assignments')
-          .insert(assignment.toJson())
+          .insert(assignmentData)
           .select()
           .single();
 
-      return response['id'];
+      print(
+          '✅ [AssignmentService] Database insert successful. Response: $response');
+
+      if (response['id'] == null || response['id'].toString().isEmpty) {
+        throw Exception('Database did not return assignment ID');
+      }
+
+      return response['id'].toString();
     } catch (e) {
       print('❌ [AssignmentService] Create assignment error: $e');
       rethrow;
-    }
-  }
-
-  Future<List<Assignment>> getCourseAssignments(String courseId) async {
-    try {
-      final response = await _supabase
-          .from('assignments')
-          .select()
-          .eq('course_id', courseId)
-          .order('created_at', ascending: false);
-
-      return response.map((json) => Assignment.fromJson(json)).toList();
-    } catch (e) {
-      print('❌ [AssignmentService] Get course assignments error: $e');
-      return [];
     }
   }
 
@@ -44,7 +47,6 @@ class AssignmentService {
           .select()
           .eq('id', assignmentId)
           .single();
-
       return Assignment.fromJson(response);
     } catch (e) {
       print('❌ [AssignmentService] Get assignment error: $e');
@@ -75,46 +77,160 @@ class AssignmentService {
     }
   }
 
-  Future<List<Assignment>> getInstructorAssignments(String instructorId) async {
-    try {
-      final response = await _supabase
-          .from('assignments')
-          .select('''
-            *,
-            courses!inner(lecturer_id)
-          ''')
-          .eq('courses.lecturer_id', instructorId)
-          .order('created_at', ascending: false);
-
-      return response.map((json) => Assignment.fromJson(json)).toList();
-    } catch (e) {
-      print('❌ [AssignmentService] Get instructor assignments error: $e');
-      return [];
-    }
-  }
-
   Future<List<Assignment>> getStudentAssignments(String studentId) async {
     try {
+      if (studentId.isEmpty) {
+        print('⚠️ [AssignmentService] Empty student ID provided');
+        return [];
+      }
+
       final enrolledCourses = await _supabase
           .from('enrollments')
           .select('course_id')
           .eq('student_id', studentId)
           .eq('status', 'enrolled');
 
-      if (enrolledCourses.isEmpty) return [];
+      if (enrolledCourses.isEmpty) {
+        print(
+            'ℹ️ [AssignmentService] No enrolled courses found for student: $studentId');
+        return [];
+      }
 
       final courseIds = enrolledCourses.map((e) => e['course_id']).toList();
 
       final response = await _supabase
           .from('assignments')
-          .select()
+          .select('''
+            *,
+            courses(title, code)
+          ''')
           .inFilter('course_id', courseIds)
           .eq('is_published', true)
           .order('due_date', ascending: true);
 
-      return response.map((json) => Assignment.fromJson(json)).toList();
+      final assignments = <Assignment>[];
+      for (final json in response) {
+        try {
+          final assignment = Assignment.fromJson(json);
+          assignments.add(assignment);
+        } catch (e) {
+          print('⚠️ [AssignmentService] Failed to parse assignment: $e');
+          // Continue with other assignments instead of crashing
+        }
+      }
+
+      return assignments;
     } catch (e) {
       print('❌ [AssignmentService] Get student assignments error: $e');
+      return [];
+    }
+  }
+
+  /// Get assignments for a specific course
+  Future<List<Assignment>> getCourseAssignments(String courseId) async {
+    try {
+      if (courseId.isEmpty) {
+        print('⚠️ [AssignmentService] Empty course ID provided');
+        return [];
+      }
+
+      final response = await _supabase
+          .from('assignments')
+          .select('''
+            *,
+            courses(title, code)
+          ''')
+          .eq('course_id', courseId)
+          .eq('is_published', true)
+          .order('created_at', ascending: false);
+
+      final assignments = <Assignment>[];
+      for (final json in response) {
+        try {
+          final assignment = Assignment.fromJson(json);
+          assignments.add(assignment);
+        } catch (e) {
+          print('⚠️ [AssignmentService] Failed to parse course assignment: $e');
+          // Continue with other assignments instead of crashing
+        }
+      }
+
+      return assignments;
+    } catch (e) {
+      print('❌ [AssignmentService] Get course assignments error: $e');
+      return [];
+    }
+  }
+
+  /// Get all assignments for a lecturer with course information
+  Future<List<Assignment>> getLecturerAssignments(String lecturerId) async {
+    try {
+      if (lecturerId.isEmpty) {
+        print('⚠️ [AssignmentService] Empty lecturer ID provided');
+        return [];
+      }
+
+      print(
+          '🔄 [AssignmentService] Fetching assignments for lecturer: $lecturerId');
+
+      // Add retry logic for network issues
+      int retryCount = 0;
+      const maxRetries = 3;
+
+      while (retryCount < maxRetries) {
+        try {
+          final response = await _supabase
+              .from('assignments')
+              .select('''
+                *,
+                courses(title, code, lecturer_id)
+              ''')
+              .eq('courses.lecturer_id', lecturerId)
+              .order('created_at', ascending: false);
+
+          final assignments = <Assignment>[];
+          for (final json in response) {
+            try {
+              final assignment = Assignment.fromJson(json);
+              assignments.add(assignment);
+            } catch (e) {
+              print(
+                  '⚠️ [AssignmentService] Failed to parse lecturer assignment: $e');
+              // Continue with other assignments instead of crashing
+            }
+          }
+
+          print(
+              '✅ [AssignmentService] Successfully fetched ${assignments.length} assignments');
+          return assignments;
+        } catch (e) {
+          retryCount++;
+          print('⚠️ [AssignmentService] Attempt $retryCount failed: $e');
+
+          if (retryCount >= maxRetries) {
+            throw Exception(
+                'Failed to fetch assignments after $maxRetries attempts: $e');
+          }
+
+          // Wait before retrying (exponential backoff)
+          await Future.delayed(Duration(milliseconds: 1000 * retryCount));
+        }
+      }
+
+      throw Exception('Failed to fetch assignments after $maxRetries attempts');
+    } catch (e) {
+      print('❌ [AssignmentService] Get lecturer assignments error: $e');
+
+      // Return empty list instead of throwing to prevent app crashes
+      if (e.toString().contains('HandshakeException') ||
+          e.toString().contains('Connection terminated') ||
+          e.toString().contains('Connection closed') ||
+          e.toString().contains('Network is unreachable')) {
+        print(
+            '🌐 [AssignmentService] Network connection issue detected, returning empty list');
+        return [];
+      }
+
       return [];
     }
   }
@@ -212,9 +328,26 @@ class AssignmentService {
 
   Future<void> uploadSubmission(String assignmentId, String filePath) async {
     try {
+      print('🔄 [AssignmentService] Starting submission upload...');
+
       final file = File(filePath);
+
+      // Validate file exists and is readable
+      if (!await file.exists()) {
+        throw Exception('File does not exist: $filePath');
+      }
+
+      // Get file size and validate (20MB limit for assignments)
+      final fileSize = await file.length();
+      if (fileSize > 20 * 1024 * 1024) {
+        throw Exception('File size too large. Maximum size is 20MB.');
+      }
+
       final fileName = path.basename(filePath);
       final fileExtension = path.extension(filePath).toLowerCase();
+
+      print(
+          '📁 [AssignmentService] File: $fileName, Size: ${(fileSize / 1024 / 1024).toStringAsFixed(2)}MB');
 
       if (!['.pdf', '.doc', '.docx', '.txt', '.zip', '.rar']
           .contains(fileExtension)) {
@@ -230,8 +363,14 @@ class AssignmentService {
 
       final storagePath = 'assignments/$assignmentId/$userId/$fileName';
 
+      print('📤 [AssignmentService] Uploading to storage path: $storagePath');
+
       await bucket.upload(storagePath, file);
       final fileUrl = bucket.getPublicUrl(storagePath);
+
+      print('✅ [AssignmentService] File uploaded successfully');
+
+      print('💾 [AssignmentService] Saving submission to database...');
 
       await Supabase.instance.client.from('submissions').insert({
         'assignment_id': assignmentId,
@@ -245,8 +384,29 @@ class AssignmentService {
       await Supabase.instance.client
           .from('assignments')
           .update({'has_submissions': true}).eq('id', assignmentId);
+
+      print('🎉 [AssignmentService] Submission completed successfully');
     } catch (e) {
-      throw Exception('Failed to upload submission: $e');
+      print('❌ [AssignmentService] Upload submission error: $e');
+
+      // Provide more specific error information
+      if (e.toString().contains('permission')) {
+        throw Exception('Storage permission denied. Please try again.');
+      } else if (e.toString().contains('network')) {
+        throw Exception(
+            'Network error during upload. Please check your connection.');
+      } else if (e.toString().contains('storage')) {
+        throw Exception('Storage service error. Please try again later.');
+      } else if (e.toString().contains('size')) {
+        throw Exception('File size too large. Please select a smaller file.');
+      } else if (e.toString().contains('Invalid file type')) {
+        throw Exception(
+            'Invalid file type. Please upload PDF, Word, text, or archive files.');
+      } else if (e.toString().contains('not authenticated')) {
+        throw Exception('Authentication error. Please log in again.');
+      } else {
+        throw Exception('Upload failed: $e');
+      }
     }
   }
 }

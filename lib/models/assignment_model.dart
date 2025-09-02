@@ -35,29 +35,104 @@ class Assignment {
   });
 
   factory Assignment.fromJson(Map<String, dynamic> json) {
-    return Assignment(
-      id: json['id'] ?? '',
-      courseId: json['course_id'] ?? '',
-      title: json['title'] ?? '',
-      description: json['description'] ?? '',
-      instructions: json['instructions'],
-      dueDate: json['due_date'] != null 
-          ? DateTime.parse(json['due_date']) 
-          : DateTime.now(),
-      maxScore: json['max_score'] ?? 100,
-      fileRequirements: List<String>.from(json['file_requirements'] ?? []),
-      allowedFileTypes: List<String>.from(json['allowed_file_types'] ?? ['pdf', 'doc', 'docx', 'txt', 'zip', 'rar']),
-      maxFileSize: json['max_file_size'] ?? 10485760,
-      isPublished: json['is_published'] ?? false,
-      isArchived: json['is_archived'] ?? false,
-      hasSubmissions: json['has_submissions'] ?? false,
-      createdAt: json['created_at'] != null 
-          ? DateTime.parse(json['created_at']) 
-          : DateTime.now(),
-      updatedAt: json['updated_at'] != null 
-          ? DateTime.parse(json['updated_at']) 
-          : DateTime.now(),
-    );
+    try {
+      // Validate required fields
+      if (json['id'] == null || json['id'].toString().isEmpty) {
+        throw Exception('Assignment ID is required');
+      }
+      
+      if (json['title'] == null || json['title'].toString().isEmpty) {
+        throw Exception('Assignment title is required');
+      }
+      
+      if (json['course_id'] == null || json['course_id'].toString().isEmpty) {
+        throw Exception('Course ID is required');
+      }
+
+      // Parse dates safely
+      DateTime dueDate;
+      try {
+        dueDate = json['due_date'] != null 
+            ? DateTime.parse(json['due_date'].toString()) 
+            : DateTime.now().add(const Duration(days: 7)); // Default to 1 week from now
+      } catch (e) {
+        print('⚠️ [Assignment] Invalid due_date format: ${json['due_date']}, using default');
+        dueDate = DateTime.now().add(const Duration(days: 7));
+      }
+
+      DateTime createdAt;
+      try {
+        createdAt = json['created_at'] != null 
+            ? DateTime.parse(json['created_at'].toString()) 
+            : DateTime.now();
+      } catch (e) {
+        print('⚠️ [Assignment] Invalid created_at format: ${json['created_at']}, using now');
+        createdAt = DateTime.now();
+      }
+
+      DateTime updatedAt;
+      try {
+        updatedAt = json['updated_at'] != null 
+            ? DateTime.parse(json['updated_at'].toString()) 
+            : DateTime.now();
+      } catch (e) {
+        print('⚠️ [Assignment] Invalid updated_at format: ${json['updated_at']}, using now');
+        updatedAt = DateTime.now();
+      }
+
+      // Parse lists safely
+      List<String> fileRequirements;
+      try {
+        if (json['file_requirements'] is List) {
+          fileRequirements = List<String>.from(json['file_requirements']);
+        } else if (json['file_requirements'] is String) {
+          // Handle case where it might be a JSON string
+          fileRequirements = [json['file_requirements']];
+        } else {
+          fileRequirements = [];
+        }
+      } catch (e) {
+        print('⚠️ [Assignment] Invalid file_requirements format, using empty list');
+        fileRequirements = [];
+      }
+
+      List<String> allowedFileTypes;
+      try {
+        if (json['allowed_file_types'] is List) {
+          allowedFileTypes = List<String>.from(json['allowed_file_types']);
+        } else if (json['allowed_file_types'] is String) {
+          // Handle case where it might be a JSON string
+          allowedFileTypes = [json['allowed_file_types']];
+        } else {
+          allowedFileTypes = ['pdf', 'doc', 'docx', 'txt', 'zip', 'rar'];
+        }
+      } catch (e) {
+        print('⚠️ [Assignment] Invalid allowed_file_types format, using defaults');
+        allowedFileTypes = ['pdf', 'doc', 'docx', 'txt', 'zip', 'rar'];
+      }
+
+      return Assignment(
+        id: json['id'].toString(),
+        courseId: json['course_id'].toString(),
+        title: json['title'].toString(),
+        description: json['description']?.toString() ?? 'No description provided',
+        instructions: json['instructions']?.toString(),
+        dueDate: dueDate,
+        maxScore: (json['max_score'] as num?)?.toInt() ?? 100,
+        fileRequirements: fileRequirements,
+        allowedFileTypes: allowedFileTypes,
+        maxFileSize: (json['max_file_size'] as num?)?.toInt() ?? 10485760,
+        isPublished: json['is_published'] == true,
+        isArchived: json['is_archived'] == true,
+        hasSubmissions: json['has_submissions'] == true,
+        createdAt: createdAt,
+        updatedAt: updatedAt,
+      );
+    } catch (e) {
+      print('❌ [Assignment] Failed to parse assignment JSON: $e');
+      print('❌ [Assignment] JSON data: $json');
+      rethrow;
+    }
   }
 
   Map<String, dynamic> toJson() {

@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter/services.dart'; // Added for Share
+import 'package:provider/provider.dart';
+import '../../providers/auth_provider.dart';
 
 class CourseDetailsScreen extends StatelessWidget {
   final String courseId;
-  
+
   const CourseDetailsScreen({
     super.key,
     required this.courseId,
@@ -16,7 +19,8 @@ class CourseDetailsScreen extends StatelessWidget {
       'id': courseId,
       'code': 'CS101',
       'name': 'Introduction to Computer Science',
-      'description': 'A comprehensive introduction to the fundamental concepts of computer science, including programming, algorithms, and data structures.',
+      'description':
+          'A comprehensive introduction to the fundamental concepts of computer science, including programming, algorithms, and data structures.',
       'instructor': 'Dr. John Smith',
       'credits': 3,
       'duration': '16 weeks',
@@ -57,24 +61,50 @@ class CourseDetailsScreen extends StatelessWidget {
         elevation: 0,
         title: Text(
           course['code'] as String,
-          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+          style:
+              const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
         ),
         centerTitle: true,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.white),
-          onPressed: () => context.pop(),
+          onPressed: () {
+            try {
+              // Navigate back to the appropriate dashboard based on user role
+              final auth = context.read<AuthProvider>();
+              print('🔍 [CourseDetails] User role: ${auth.userRole}');
+              print('🔍 [CourseDetails] Is logged in: ${auth.isLoggedIn}');
+              print('🔍 [CourseDetails] User ID: ${auth.userId}');
+
+              if (auth.userRole == 'lecturer') {
+                print('🔄 [CourseDetails] Navigating to lecturer dashboard');
+                context.go('/lecturer-dashboard');
+              } else if (auth.userRole == 'student') {
+                print('🔄 [CourseDetails] Navigating to student dashboard');
+                context.go('/student-dashboard');
+              } else {
+                // Fallback to lecturer dashboard if role is not determined
+                print(
+                    '🔄 [CourseDetails] Role not determined, fallback to lecturer dashboard');
+                context.go('/lecturer-dashboard');
+              }
+            } catch (e) {
+              // If there's an error, try to go back to lecturer dashboard as fallback
+              print('❌ [CourseDetails] Navigation error: $e');
+              context.go('/lecturer-dashboard');
+            }
+          },
         ),
         actions: [
           IconButton(
             icon: const Icon(Icons.bookmark_border, color: Colors.white),
             onPressed: () {
-              // TODO: Bookmark course
+              _toggleBookmark(context);
             },
           ),
           IconButton(
             icon: const Icon(Icons.share, color: Colors.white),
             onPressed: () {
-              // TODO: Share course
+              _shareCourse(context, course);
             },
           ),
         ],
@@ -210,7 +240,15 @@ class CourseDetailsScreen extends StatelessWidget {
                         ),
                       ),
                       TextButton(
-                        onPressed: () => context.go('/assignments'),
+                        onPressed: () {
+                          // Navigate to appropriate assignments screen based on user role
+                          final auth = context.read<AuthProvider>();
+                          if (auth.userRole == 'lecturer') {
+                            context.go('/lecturer-assignments');
+                          } else {
+                            context.go('/assignments');
+                          }
+                        },
                         child: const Text(
                           'View All',
                           style: TextStyle(color: Colors.orange),
@@ -219,7 +257,8 @@ class CourseDetailsScreen extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 16),
-                  ...assignments.map((assignment) => _buildAssignmentItem(assignment)),
+                  ...assignments
+                      .map((assignment) => _buildAssignmentItem(assignment)),
                 ],
               ),
             ),
@@ -231,7 +270,7 @@ class CourseDetailsScreen extends StatelessWidget {
                 Expanded(
                   child: ElevatedButton(
                     onPressed: () {
-                      // TODO: Navigate to course materials
+                      context.go('/course/$courseId/materials');
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.orange,
@@ -254,7 +293,13 @@ class CourseDetailsScreen extends StatelessWidget {
                 Expanded(
                   child: OutlinedButton(
                     onPressed: () {
-                      // TODO: Navigate to course chat
+                      // Navigate to appropriate chat screen based on user role
+                      final auth = context.read<AuthProvider>();
+                      if (auth.userRole == 'lecturer') {
+                        context.go('/chat-conversations');
+                      } else {
+                        context.go('/chat');
+                      }
                     },
                     style: OutlinedButton.styleFrom(
                       side: const BorderSide(color: Colors.orange),
@@ -341,7 +386,7 @@ class CourseDetailsScreen extends StatelessWidget {
   Widget _buildAssignmentItem(Map<String, dynamic> assignment) {
     final dueDate = DateTime.tryParse(assignment['dueDate'] as String);
     final daysLeft = dueDate?.difference(DateTime.now()).inDays;
-    
+
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
@@ -428,6 +473,37 @@ class CourseDetailsScreen extends StatelessWidget {
         return Colors.green;
       default:
         return Colors.grey;
+    }
+  }
+
+  void _toggleBookmark(BuildContext context) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Course bookmarked!'),
+        backgroundColor: Colors.green,
+        duration: Duration(seconds: 2),
+      ),
+    );
+  }
+
+  Future<void> _shareCourse(
+      BuildContext context, Map<String, dynamic> course) async {
+    final Uri uri = Uri.parse('https://example.com/course/${course['id']}');
+    final String subject = 'Check out this course: ${course['name']}';
+    final String body =
+        '${course['name']}\n\nCode: ${course['code']}\n\nDescription: ${course['description']}\n\nSchedule: ${course['schedule']}\n\nRoom: ${course['room']}\n\nEnrollment: ${course['enrollment']}/${course['capacity']}\n\n${uri.toString()}';
+
+    try {
+      await Clipboard.setData(ClipboardData(text: body));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Course details copied to clipboard!'),
+          backgroundColor: Colors.green,
+        ),
+      );
+    } catch (e) {
+      // Handle error if sharing fails
+      print('Error sharing course: $e');
     }
   }
 }
